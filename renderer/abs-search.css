@@ -1,0 +1,74 @@
+#abs-dialog {
+  box-sizing: border-box;
+  width: min(820px, calc(100vw - 32px));
+  max-width: none;
+  min-width: 0;
+  max-height: calc(100vh - 40px);
+  padding: 0;
+  border: 1px solid #c6d3dd;
+  border-radius: 10px;
+  background: #fff;
+  color: #243349;
+  box-shadow: 0 18px 72px #172b4440;
+  font: 14px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+#abs-dialog::backdrop { background: #172b4459; }
+#abs-dialog [hidden] { display: none !important; }
+#abs-dialog .abs-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 44px);
+  padding: 22px 24px;
+  box-sizing: border-box;
+}
+#abs-dialog .abs-header, #abs-dialog .abs-feedback, #abs-dialog .abs-pages {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#abs-dialog .abs-header { justify-content: space-between; align-items: flex-start; }
+#abs-dialog h2 { margin: 0; font-size: 21px; line-height: 1.35; color: #22354a; }
+#abs-dialog p { margin: 4px 0 0; color: #536579; }
+#abs-dialog .abs-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 18px 0 4px;
+}
+#abs-dialog label { display: block; margin: 0; font-size: 13px; color: #3b5065; }
+#abs-dialog input, #abs-dialog select, #abs-dialog button {
+  box-sizing: border-box;
+  border: 1px solid #bdcbd8;
+  border-radius: 5px;
+  background: #fff;
+  color: #243349;
+  font: inherit;
+}
+#abs-dialog input, #abs-dialog select {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 37px;
+  margin: 4px 0 0;
+  padding: 6px 8px;
+}
+#abs-dialog button { width: auto; height: auto; margin: 0; padding: 6px 12px; cursor: pointer; }
+#abs-dialog button:hover:not(:disabled) { background: #edf3f8; }
+#abs-dialog button:disabled { opacity: .5; cursor: default; }
+#abs-dialog :is(button, select, input):focus-visible { outline: 3px solid #78a6d0; outline-offset: 2px; }
+#abs-dialog #abs-submit { min-height: 37px; color: #fff; background: #285d8e; border-color: #285d8e; }
+#abs-dialog #abs-submit:hover:not(:disabled) { background: #204e79; }
+#abs-dialog .abs-feedback { min-height: 44px; font-size: 13px; overflow-wrap: anywhere; }
+#abs-dialog .abs-feedback p { margin: 0; }
+#abs-dialog .abs-results { overflow: auto; min-height: 0; }
+#abs-dialog .abs-results article { border-top: 1px solid #dce4eb; padding: 10px 3px; overflow-wrap: anywhere; }
+#abs-dialog .abs-results strong { font-size: 15px; line-height: 1.5; }
+#abs-dialog .abs-results p { font-size: 13px; }
+#abs-dialog .abs-doi { padding: 0; margin-top: 3px; border: none; color: #245d94; text-align: left; text-decoration: underline; font-size: 13px; }
+#abs-dialog .abs-pages { justify-content: flex-end; padding-top: 12px; border-top: 1px solid #dce4eb; font-size: 13px; }
+@media (max-width: 640px) {
+  #abs-dialog .abs-panel { padding: 15px; }
+  #abs-dialog .abs-form { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
+  #abs-dialog .abs-form label:first-child { grid-column: 1 / -1; }
+}

@@ -1,0 +1,13 @@
+{
+  "apiVersion": 1,
+  "id": "quality",
+  "name": "文献检查",
+  "filters": [
+    { "id": "missing-doi", "label": "缺少 DOI", "field": "doi", "op": "missing" },
+    { "id": "no-note", "label": "还没有阅读卡", "field": "hasNote", "op": "equals", "value": false },
+    { "id": "with-findings", "label": "已记录主要发现", "field": "fields.主要发现", "op": "present" }
+  ],
+  "comparisons": [
+    { "label": "阅读摘要", "fields": ["研究问题", "研究方法", "主要发现", "局限性"] }
+  ]
+}

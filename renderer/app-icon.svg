@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <title>文献台</title>
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="#365BC5"/>
+  <path d="M58 68C58 57.954 66.954 49 78 49H186C192.627 49 198 54.373 198 61V201C198 207.627 192.627 213 186 213H78C66.954 213 58 204.046 58 193V68Z" fill="#203F97"/>
+  <path d="M58 66C58 54.954 66.954 46 78 46H182C188.627 46 194 51.373 194 58V184H78C66.954 184 58 192.954 58 204V66Z" fill="#FFFFFF"/>
+  <path d="M58 68C58 55.85 67.85 46 80 46V184H78C69.925 184 62.967 188.785 59.805 195.672L58 197V68Z" fill="#DCE5FF"/>
+  <path d="M146 46H174V115L160 103L146 115V46Z" fill="#35BFA6"/>
+  <path d="M102 91H127M102 117H126M102 143H159" stroke="#365BC5" stroke-width="9" stroke-linecap="round"/>
+  <path d="M78 184H194V210H78C70.82 210 65 204.18 65 197C65 189.82 70.82 184 78 184Z" fill="#F3F6FF"/>
+  <path d="M80 197H178" stroke="#B7C6ED" stroke-width="5" stroke-linecap="round"/>
+</svg>

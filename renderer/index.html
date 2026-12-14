@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>文献台</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="abs-search.css">
+  <link rel="stylesheet" href="tutorial.css">
+  <link rel="stylesheet" href="../node_modules/katex/dist/katex.min.css">
+  <link rel="stylesheet" href="reading.css">
+  <link rel="stylesheet" href="knowledge.css">
+  <link rel="icon" type="image/svg+xml" href="app-icon.svg">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="library-sidebar" class="sidebar" aria-label="文献库导航">
+      <div class="sidebar-header"><div class="brand"><img src="app-icon.svg" width="28" height="28" alt=""><span>文献台</span></div>
+      <button id="open-library" class="button library-button" title="打开或切换文献库（Ctrl+O）">打开库</button></div>
+      <div class="library-name" id="library-name">尚未打开文献库</div>
+      <div class="library-scopes" role="group" aria-label="文献范围"><button id="all-papers" class="library-scope active" aria-pressed="true" disabled><span>全部文献</span><span id="all-papers-count" class="folder-count">0</span></button><button id="reading-list" class="library-scope" aria-pressed="false" disabled><span>☆ 我的待读</span><span id="reading-list-count" class="folder-count">0</span></button></div>
+      <div class="sidebar-panels">
+      <section id="folder-section" class="folder-section"><div class="section-label"><div class="nav-modes"><button id="collections-mode" class="active">分类</button><button id="folders-mode">文件夹</button></div><div class="section-actions"><button id="new-collection" class="text-button" disabled title="只创建应用内分类，不建文件夹、不移动文件">＋ 分类</button><button id="refresh" class="text-button" disabled title="重新扫描原文件，保留应用标签">刷新</button></div></div><nav id="folders" class="folder-tree" aria-label="文献分类"><p class="muted side-hint">打开文件夹后显示分类</p></nav></section>
+      <div id="navigation-resizer" class="panel-resizer horizontal" role="separator" tabindex="0" aria-label="调整分类与标签区域高度" aria-orientation="horizontal" aria-controls="folder-section tag-section" title="上下拖动调整高度；方向键微调；双击恢复"></div>
+      <section id="tag-section" class="tag-section"><div class="section-label"><span class="tag-label-line">分级标签 <button type="button" class="tag-help" title="点箭头展开层级；点名称筛选该级及下级标签" aria-label="标签帮助：点箭头展开，点名称筛选该级及下级标签">?</button></span><button id="new-tag" class="text-button" disabled>＋ 新建</button></div><input id="tag-search" class="input tag-search" placeholder="查找各级标签" aria-label="查找标签" disabled><div id="tags" class="tag-list" aria-label="分级标签"><p class="muted side-hint">已有标签会随文献一起导入</p></div></section>
+      </div>
+      <button id="open-knowledge" class="button knowledge-entry" title="阅读知识库、查找概念与参考资料">知识库 · 查概念</button>
+      <div class="sidebar-foot"><span class="local-dot"></span><span>保存在本机</span><button id="storage-info" class="text-button" title="查看数据保存位置">数据位置</button></div>
+    </aside>
+    <div id="sidebar-resizer" class="panel-resizer vertical" role="separator" tabindex="0" aria-label="调整导航栏宽度" aria-orientation="vertical" aria-controls="library-sidebar" title="左右拖动调整宽度；方向键微调；双击恢复"></div>
+    <main class="workspace">
+      <header class="topbar"><div class="search-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="search" placeholder="搜索题名、作者、年份或标签" aria-label="搜索文献" disabled><kbd>Ctrl K</kbd></div><button type="button" id="abs-open" class="button" title="按期刊检索 ABS / AJG 论文书目">查 ABS 论文</button><div class="view-switch" role="group" aria-label="显示方式"><button id="list-tab" class="active" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12M2 8h12M2 13h12M5 2v12"/></svg><span id="list-tab-label">文献列表</span></button><button id="graph-tab" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 1-5 7Z"/><circle cx="4" cy="4" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="7" cy="12" r="2"/></svg>聚类图谱</button><button id="comparison-tab" aria-pressed="false">文献对比</button></div><div class="topbar-tools"><button id="new-papers" class="button" title="一步步添加和整理新文献"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 2H4v16h12V7l-5-5Z M11 2v5h5 M7 12h6 M10 9v6"/></svg>新增文献</button><button id="help-tutorial" class="icon-button" title="分步使用教程（F1）" aria-label="分步使用教程"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M7.8 7.5a2.3 2.3 0 0 1 4.5.5c0 1.5-2.3 1.6-2.3 3 M10 14h.01"/></svg></button></div></header>
+      <div class="scope-bar"><div class="scope-heading"><div class="scope-title-line"><h1 id="scope-title">打开文献库</h1><span id="paper-count" class="count">0 篇</span></div><div class="eyebrow" id="scope-eyebrow">按分类浏览、阅读与整理</div></div><div class="scope-actions"><label class="check-label"><input type="checkbox" id="include-children" checked> 包含下级</label><div id="table-tools" hidden></div><button id="export-bib" class="button export-button" disabled>导出 BibTeX</button></div></div>
+      <div id="filter-bar" class="filter-bar" hidden><span>正在筛选</span><button id="active-tag" class="filter-chip"></button><button id="active-plugin" class="filter-chip" hidden></button><button id="clear-filters" class="text-button">清除筛选</button></div>
+      <div id="reading-list-hint" class="reading-list-hint" hidden><div class="reading-list-context"><strong>当前只显示已标星的待读文献</strong><button id="show-scope-all" class="button" type="button">查看全部文献</button></div><div id="reading-list-sort-hint">星级越高越靠前 · 同星级按表头排序 · 左侧可按待读分类、文件夹或标签筛选</div></div>
+      <div id="selection-bar" class="selection-bar" hidden><strong id="selection-count" aria-live="polite"></strong><button id="batch-tag" class="button">添加标签</button><button id="batch-collection" class="button">加入分类</button><span class="selection-hint">可加入多个分类</span><button id="clear-selection" class="text-button">取消勾选</button></div>
+      <div class="work-surface">
+        <div class="content-area">
+          <section id="welcome" class="welcome"><img class="welcome-mark" src="app-icon.svg" width="64" height="64" alt=""><h2>从你的文献库开始</h2><p>选择包含 PDF 或 Markdown 阅读卡的文件夹。<br>按文件夹浏览，用自己的标签筛选和分组。</p><button id="welcome-open" class="button primary">打开文献文件夹</button><p class="fine-print">标签单独保存，原论文和阅读卡保持原样。</p></section>
+          <section id="graph-panel" class="graph-panel" hidden><div class="graph-caption"><span class="caption-dot"></span>按主要标签分区 <span class="muted">· 每个点是一篇文献</span></div><div id="graph" class="graph-canvas"></div><div class="graph-controls"><label class="check-label"><input id="show-links" type="checkbox"> 跨标签关联</label><div class="zoom-controls"><button id="zoom-out" title="缩小" aria-label="缩小">−</button><button id="fit-graph">适应画布</button><button id="zoom-in" title="放大" aria-label="放大">＋</button></div></div><div id="graph-empty" class="empty-state" hidden>这个范围内没有匹配的文献。<br><span>试试切换文件夹或清除筛选。</span></div></section>
+          <section id="list-panel" class="list-panel" hidden></section>
+          <section id="comparison-panel" class="comparison-panel" hidden></section>
+        </div>
+        <div id="inspector-resizer" class="panel-resizer vertical" role="separator" tabindex="0" aria-label="调整文献详情宽度" aria-orientation="vertical" aria-controls="inspector" title="左右拖动调整宽度；方向键微调；双击恢复" hidden></div>
+        <aside id="inspector" class="inspector" aria-label="文献详情" hidden><div class="inspector-heading"><span>文献详情</span><button id="close-detail" class="icon-button" aria-label="关闭文献详情">×</button></div><div id="detail-content" class="detail-content"></div></aside>
+      </div>
+      <footer class="statusbar"><span id="status">支持 PDF 与 Markdown 阅读卡</span><span id="scope-stats" class="scope-stats"></span><button id="warnings-button" class="text-button" hidden></button></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="tag-dialog"><form id="tag-form"><h2>新建标签</h2><label for="tag-name">标签名称</label><input class="input" id="tag-name" placeholder="例如：阅读/进度/精读" maxlength="120" required><p class="muted">用 / 分隔一级、二级、三级。创建后可在右侧文献详情中添加。</p><div class="dialog-actions"><button type="button" id="cancel-tag" class="button">取消</button><button class="button primary" type="submit">创建标签</button></div></form></dialog>
+  <dialog id="batch-dialog"><form id="batch-form"><h2 id="batch-title"></h2><p id="batch-description" class="muted"></p><label id="batch-label" for="batch-value"></label><input id="batch-value" class="input" list="batch-suggestions" required><datalist id="batch-suggestions"></datalist><p id="batch-help" class="muted"></p><div class="dialog-actions"><button id="cancel-batch" class="button" type="button">取消</button><button id="save-batch" class="button primary" type="submit"></button></div></form></dialog>
+  <dialog id="info-dialog"><h2 id="info-title"></h2><pre id="info-body"></pre><div class="dialog-actions"><button id="close-info" class="button primary">知道了</button></div></dialog>
+  <script src="../node_modules/markdown-it/dist/browser/markdown-it.umd.min.js"></script>
+  <script src="../node_modules/katex/dist/katex.min.js"></script>
+  <script src="bootstrap.js"></script>
+  <script src="abs-source.js"></script>
+  <script src="abs-search.js"></script>
+</body>
+</html>

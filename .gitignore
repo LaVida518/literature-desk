@@ -1,0 +1,14 @@
+node_modules/
+dist/
+data/
+.cache/
+.env*
+*.log
+*.lnk
+*.zip
+*.exe
+*.pdf
+*.bib
+library-tags*.json
+.DS_Store
+Thumbs.db
