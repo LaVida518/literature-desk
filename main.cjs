@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell, session } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, session, safeStorage, clipboard } = require('electron');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
@@ -9,6 +9,9 @@ const { moveIntoCollection, recoverCollectionMove } = require('./lib/collection-
 const { renderBibtex } = require('./lib/bibtex.cjs');
 const { BOOK_PATH, INDEX_PATH, readKnowledge, readKnowledgeMaterial, resolveKnowledgeSource } = require('./lib/knowledge.cjs');
 const { loadPlugins, savePlugin } = require('./lib/plugins.cjs');
+const { listCodePlugins, installExamples } = require('./lib/code-plugins.cjs');
+const { createAISettings } = require('./lib/ai.cjs');
+const { createPluginRunner } = require('./lib/plugin-runner.cjs');
 const { isManagedCatalog, writeCatalog } = require('./lib/catalog.cjs');
 const { watchCatalog } = require('./lib/catalog-watch.cjs');
 const absIndex = require('./lib/abs-journals.json');
@@ -49,7 +52,7 @@ let shuttingDown = false;
 
 async function seedExamples() {
   for (const [directory, files] of [
-    [pluginDirectory, [['quality.json', 'quality.json']]],
+    [pluginDirectory, ['quality.json', 'ai-summary.js', 'citation.js'].map(name => [name, name])],
     [knowledgeDirectory, [[BOOK_PATH, 'knowledge.md'], [INDEX_PATH, null]]],
   ]) {
     try {
@@ -216,6 +219,23 @@ function collectionResponse(library, { customCollections, syncedFolder }) {
 }
 
 function setupIpc() {
+  const settings = createAISettings(dataDirectory, safeStorage);
+  const runner = createPluginRunner({ directory: pluginDirectory, settings, requirePaper });
+  window.once('closed', runner.cancel);
+  window.webContents.on('did-start-loading', runner.cancel);
+  window.webContents.on('render-process-gone', runner.cancel);
+  register('code:list', () => listCodePlugins(pluginDirectory));
+  register('code:examples', () => installExamples(pluginDirectory));
+  register('code:folder', async () => {
+    const error = await shell.openPath(pluginDirectory);
+    if (error) throw new Error('无法打开插件目录。');
+  });
+  register('code:settings', settings.get);
+  register('code:save-settings', settings.save);
+  register('code:run', runner.run, { serialize: false });
+  register('code:send', runner.send, { serialize: false });
+  register('code:cancel', runner.cancel, { serialize: false });
+  register('code:copy', () => runner.copy(value => clipboard.writeText(value)));
   register('plugins:reload', async () => {
     extensions = await loadPlugins(pluginDirectory);
     setupMenu();
@@ -432,6 +452,9 @@ function setupMenu() {
     { label: '插件(&P)', submenu: [
       ...filters,
       item('clear-plugin', '清除插件筛选'),
+      { type: 'separator' },
+      item('code-plugins', '运行代码插件…', 'CmdOrCtrl+Shift+P'),
+      item('ai-settings', 'AI 设置…'),
       { type: 'separator' },
       item('edit-plugins', '新建或编辑插件…'),
       { label: '打开插件目录', click: reveal(pluginDirectory) },

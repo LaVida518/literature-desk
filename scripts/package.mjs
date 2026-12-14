@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { copyPluginRuntime } from './plugin-runtime.mjs';
 
 if (process.platform !== 'win32' || process.arch !== 'x64') {
   throw new Error('请在 Windows 上使用 x64 版 Node.js 打包。');
@@ -100,11 +101,14 @@ for (const file of words(`
   lib/abs-journals.json lib/bibtex.cjs lib/catalog-watch.cjs lib/catalog.cjs
   lib/collection-name.js lib/collection-folder.cjs lib/collection-move.cjs
   lib/knowledge.cjs lib/library.cjs lib/plugins.cjs lib/store.cjs
+  lib/ai.cjs lib/code-plugins.cjs lib/pdf-worker.cjs lib/plugin-input.cjs
+  lib/plugin-runner.cjs lib/plugin-worker.cjs lib/worker-job.cjs
   renderer/abs-search.css renderer/abs-search.js renderer/abs-source.js
   renderer/app-icon.svg renderer/app.ico renderer/app.js renderer/bootstrap.js
   renderer/comparison.js renderer/graph.js renderer/index.html renderer/knowledge-model.js
   renderer/knowledge.css renderer/knowledge.js renderer/layout.js renderer/plugin-rules.js
   renderer/plugin-editor.js renderer/plugin-editor.css renderer/reading.css
+  renderer/code-plugins.css renderer/code-plugins.js
   renderer/reading.js renderer/style.css renderer/table.js renderer/tag-tree.js
   renderer/tutorial.css renderer/tutorial.js
 `)) copy(root, file, app + file);
@@ -114,8 +118,9 @@ jsonFile(app + 'package.json', {
 copy(root, 'README.md', '使用说明.md');
 copy(root, 'CHANGELOG.md');
 copy(root, 'docs/plugins.md');
+copy(root, 'docs/code-plugins.md');
 copy(root, 'examples/review.json');
-for (const file of ['examples/quality.json', 'examples/knowledge.md']) {
+for (const file of ['examples/quality.json', 'examples/knowledge.md', 'examples/ai-summary.js', 'examples/citation.js']) {
   copy(root, file);
   copy(root, file, app + file);
 }
@@ -131,8 +136,9 @@ for (const locale of words(`
   ja kn ko lt lv ml mr ms nb nl pl pt-BR pt-PT ro ru sk sl sr sv sw ta te th tr uk ur vi zh-CN zh-TW
 `)) copy(runtime, 'locales/' + locale + '.pak');
 
-// Only the two browser bundles, local fonts and YAML's CommonJS runtime are used.
+// Browser bundles, local fonts, YAML and isolated plugin runtimes.
 const modules = app + 'node_modules/';
+copyPluginRuntime({ dependency, copy, jsonFile, modules, lock });
 for (const name of ['markdown-it', 'katex', 'yaml']) {
   copy(dependency(name), 'LICENSE', modules + name + '/LICENSE');
 }

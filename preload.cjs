@@ -1,9 +1,18 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-const MENU_COMMANDS = new Set(['create-catalog', 'open-library', 'refresh-library', 'export-bibtex', 'show-list', 'show-graph', 'reset-layout', 'show-help', 'new-paper-tutorial', 'show-data', 'show-about', 'clear-plugin', 'reload-plugins', 'plugin-info', 'edit-plugins']);
+const MENU_COMMANDS = new Set(['create-catalog', 'open-library', 'refresh-library', 'export-bibtex', 'show-list', 'show-graph', 'reset-layout', 'show-help', 'new-paper-tutorial', 'show-data', 'show-about', 'clear-plugin', 'reload-plugins', 'plugin-info', 'edit-plugins', 'code-plugins', 'ai-settings']);
 
 contextBridge.exposeInMainWorld('libraryDesk', Object.freeze({
   createCatalog: libraryId => ipcRenderer.invoke('library:create-catalog', libraryId),
+  listCodePlugins: () => ipcRenderer.invoke('code:list'),
+  addCodeExamples: () => ipcRenderer.invoke('code:examples'),
+  openPluginDirectory: () => ipcRenderer.invoke('code:folder'),
+  getAISettings: () => ipcRenderer.invoke('code:settings'),
+  saveAISettings: payload => ipcRenderer.invoke('code:save-settings', payload),
+  runCodePlugin: payload => ipcRenderer.invoke('code:run', payload),
+  sendPluginRequest: ticket => ipcRenderer.invoke('code:send', ticket),
+  cancelCodePlugin: () => ipcRenderer.invoke('code:cancel'),
+  copyPluginResult: () => ipcRenderer.invoke('code:copy'),
   reloadPlugins: () => ipcRenderer.invoke('plugins:reload'),
   savePlugin: payload => ipcRenderer.invoke('plugins:save', payload),
   absJournalIndex: () => ipcRenderer.invoke('abs:index'),

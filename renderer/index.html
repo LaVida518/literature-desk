@@ -7,6 +7,7 @@
   <title>文献台</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="plugin-editor.css">
+  <link rel="stylesheet" href="code-plugins.css">
   <link rel="stylesheet" href="abs-search.css">
   <link rel="stylesheet" href="tutorial.css">
   <link rel="stylesheet" href="../node_modules/katex/dist/katex.min.css">
@@ -73,6 +74,81 @@
       </div>
       <p id="batch-error" role="alert" hidden></p>
       <div class="dialog-actions"><button id="cancel-batch" class="button" type="button">取消</button><button id="save-batch" class="button primary" type="submit"></button></div>
+    </form>
+  </dialog>
+  <dialog id="code-desk" aria-labelledby="code-heading">
+    <header class="code-heading">
+      <h2 id="code-heading">代码插件</h2>
+      <button id="code-folder" class="button">打开插件目录</button>
+      <button id="code-refresh" class="button">刷新列表</button>
+      <button id="code-settings" class="button">AI 设置</button>
+      <button id="code-close" class="icon-button" aria-label="关闭代码插件">×</button>
+    </header>
+    <div class="code-layout">
+      <aside class="code-side">
+        <div class="code-label">本机插件</div>
+        <div id="code-list" role="group" aria-label="选择代码插件"></div>
+        <div class="code-start">
+          <button id="code-examples" class="text-button">添加示例插件</button>
+          <p>把单个 .js 文件放进插件目录，点「刷新列表」或重新打开此窗口。只运行你信任的代码。</p>
+          <button id="code-help" class="text-button">查看编写示例</button>
+        </div>
+      </aside>
+      <section class="code-right">
+        <div class="code-paper">
+          <div class="code-label">当前文献</div>
+          <strong id="code-paper"></strong>
+        </div>
+        <div class="code-main">
+          <div id="code-warnings" role="alert" hidden></div>
+          <section id="code-intro">
+            <h3 id="code-name"></h3>
+            <div id="code-file"></div>
+            <p id="code-description"></p>
+            <div id="code-access">
+              <strong>本次允许读取</strong>
+              <p>当前文献的标题、作者、年份、期刊、DOI 和标签。</p>
+              <div class="code-sources">
+                <label id="code-pdf-label"><input id="code-pdf" type="checkbox"> PDF 正文</label>
+                <label id="code-note-label"><input id="code-note" type="checkbox"> 阅读卡正文</label>
+              </div>
+              <p id="code-network"></p>
+            </div>
+          </section>
+          <section id="code-output" hidden>
+            <h3 id="code-output-title" tabindex="-1"></h3>
+            <p id="code-destination"></p>
+            <p id="code-notices"></p>
+            <p id="code-disclosure">以下内容将发送给所选服务，可能产生费用。请检查是否含有私密信息。</p>
+            <pre id="code-text" tabindex="0"></pre>
+            <details id="code-raw" hidden><summary>查看请求 JSON（不含密钥）</summary><pre id="code-json"></pre></details>
+          </section>
+        </div>
+        <footer class="code-footer">
+          <span id="code-status" role="status"></span>
+          <button id="code-back" class="button" hidden>返回</button>
+          <button id="code-copy" class="button primary" hidden>复制结果</button>
+          <button id="code-send" class="button primary" hidden>确认发送</button>
+          <button id="code-run" class="button primary" disabled>运行插件</button>
+        </footer>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="ai-settings" aria-labelledby="ai-heading">
+    <form id="ai-form" autocomplete="off">
+      <h2 id="ai-heading">AI 设置</h2>
+      <p class="muted">适用于兼容 OpenAI Chat Completions 的服务。保存设置不会发起请求。</p>
+      <label>服务地址<input class="input" type="url" required id="ai-endpoint" maxlength="1024" spellcheck="false" placeholder="https://api.openai.com/v1/chat/completions"></label>
+      <p class="muted" id="ai-hint">可填以 /v1 结尾的基础地址。远程服务须使用 HTTPS，本机服务可用 HTTP。</p>
+      <label>模型 ID<input class="input" id="ai-model" required maxlength="128" spellcheck="false" placeholder="填写服务商提供的模型名称"></label>
+      <label>API Key<input class="input" type="password" id="ai-key" autocomplete="new-password" maxlength="4096" spellcheck="false"></label>
+      <label id="ai-clear-label" hidden><input type="checkbox" id="ai-clear"> 清除已保存的密钥</label>
+      <p class="muted">密钥由操作系统加密保存在本机。更换地址后请重新填写密钥。不要把密钥写入插件文件。</p>
+      <div id="ai-message" role="alert"></div>
+      <div class="dialog-actions">
+        <button id="ai-cancel" class="button" type="button">取消</button>
+        <button id="ai-save" class="button primary" type="submit">保存设置</button>
+      </div>
     </form>
   </dialog>
   <dialog id="plugin-editor" aria-labelledby="plugin-heading">

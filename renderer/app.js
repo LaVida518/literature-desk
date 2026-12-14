@@ -9,6 +9,7 @@ import { KnowledgeView } from './knowledge.js';
 import { folderForCollection, normalizeCollection } from '../lib/collection-name.js';
 import { matchesFilter } from './plugin-rules.js';
 import { openPluginEditor } from './plugin-editor.js';
+import { openCodePlugins, openAISettings } from './code-plugins.js';
 
 const $ = id => document.getElementById(id);
 const api = window.libraryDesk;
@@ -43,6 +44,7 @@ function pluginInfo() {
   if (!lines.length) lines.push('尚未加载插件。');
   if (extensions.warnings.length) lines.push('', '未加载的项目', ...extensions.warnings);
   lines.push('', '在「插件 → 新建或编辑插件」中修改筛选和对比列。也可在插件目录内修改 JSON 文件，再选择「重新加载插件」。');
+  lines.push('在「插件 → 运行代码插件」中查看 JS 插件、权限和加载提示。');
   showInfo('本地插件 · 接口 v1', lines.join('\n'));
 }
 const layout = new PanelLayout({ save: value => api.saveLayout(value), onError: error => toast(`面板大小未能保存：${errorMessage(error)}`, true) });
@@ -530,7 +532,12 @@ function renderDetail() {
   actions.append(pdf, read, reveal); fragment.append(actions);
   const related = element('button', 'button detail-knowledge', '查概念 · 查看相关知识');
   related.addEventListener('click', () => knowledge.open({ paper }));
-  fragment.append(related);
+  const plugins = element('button', 'button detail-plugins', '运行代码插件');
+  plugins.id = 'detail-plugins';
+  plugins.addEventListener('click', () => openCodePlugins(paper, libraryId));
+  const tools = element('div', 'detail-tools');
+  tools.append(related, plugins);
+  fragment.append(tools);
   const identifiers = element('details', 'detail-identifiers');
   identifiers.append(element('summary', '', '文件与标识'));
   identifiers.append(element('div', 'detail-path', paper.relativePath));
@@ -830,6 +837,8 @@ const removeMenuListener = api.onMenuCommand(async command => {
   }
   switch (command) {
     case 'clear-plugin': state.plugin = null; render(); break;
+    case 'code-plugins': openCodePlugins(selectedPaper(), state.library?.libraryId); break;
+    case 'ai-settings': openAISettings(); break;
     case 'edit-plugins':
       openPluginEditor({
         plugins: extensions.plugins, library: state.library,
@@ -868,7 +877,7 @@ const removeMenuListener = api.onMenuCommand(async command => {
     case 'show-data': $('storage-info').click(); break;
     case 'show-help': tutorial.open(); break;
     case 'new-paper-tutorial': tutorial.open('new-papers'); break;
-    case 'show-about': showInfo('关于文献台', '文献台 ' + state.version + '\n\n本地文献管理、阅读卡与标签图谱。可在「数据位置」查看本机设置目录。\n\nABS 检索会联网获取所选期刊书目，关键词在本机匹配。'); break;
+    case 'show-about': showInfo('关于文献台', '文献台 ' + state.version + '\n\n本地文献管理、阅读卡与标签图谱。可在「数据位置」查看本机设置目录。\n\nABS 检索会联网获取所选期刊书目，关键词在本机匹配。使用 AI 插件时，点「确认发送」后才会将预览中的消息发给设置的服务。'); break;
   }
 });
 const removeCatalogListener = api.onCatalogStatus(({ libraryId, status }) => {

@@ -1,6 +1,6 @@
 {
   "name": "literature-desk",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "本地文献、标签与聚类图谱桌面应用",
   "private": true,
   "type": "module",
@@ -8,14 +8,17 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.cjs test/*.test.mjs",
-    "test:ui": "node test/release.e2e.mjs && node test/collection-folder.e2e.mjs && node test/collection-move.e2e.mjs && node test/plugin-editor.e2e.mjs",
+    "test:ui": "node test/release.e2e.mjs && node test/collection-folder.e2e.mjs && node test/collection-move.e2e.mjs && node test/plugin-editor.e2e.mjs && node test/code-plugins.e2e.mjs",
     "package": "node scripts/package.mjs"
   },
   "dependencies": {
+    "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "electron": "44.7.0",
     "katex": "0.19.0",
     "markdown-it": "15.0.2",
     "playwright-core": "1.64.0",
+    "quickjs-emscripten-core": "0.32.0",
+    "unpdf": "3.1.0",
     "yaml": "2.9.1"
   },
   "engines": {

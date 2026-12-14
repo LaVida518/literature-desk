@@ -87,7 +87,7 @@ try {
     assert.match(await page.locator('.comparison-table').innerText(), /示例一/);
     await fs.unlink(path.join(plugins, 'demo.json'));
     await fs.unlink(path.join(plugins, 'bad.json'));
-    await fs.unlink(path.join(plugins, 'quality.json'));
+    for (const name of ['quality.json', 'ai-summary.js', 'citation.js']) await fs.unlink(path.join(plugins, name));
     await command('reload-plugins');
     await count(2);
     assert.equal(await page.inputValue('.comparison-toolbar select'), '总览');

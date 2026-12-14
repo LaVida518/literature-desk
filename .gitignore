@@ -10,5 +10,7 @@ data/
 *.pdf
 *.bib
 library-tags*.json
+ai-settings*.json
+plugins/
 .DS_Store
 Thumbs.db
