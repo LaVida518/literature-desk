@@ -186,8 +186,13 @@ dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:
 #folder-option{margin-top:16px;border:1px solid var(--line);border-radius:7px;background:var(--page);padding:11px 12px}
 #folder-option:has(:checked){background:var(--soft);border-color:#cbd7ef}
 #folder-option label{display:flex;align-items:center;gap:8px;margin:0;font-weight:600;cursor:pointer}
-#create-folder{width:15px;height:15px;margin:0;accent-color:var(--accent);cursor:pointer}
-#folder-hint{margin:4px 0 0 23px;font-size:12px;line-height:1.65;color:#526278}
+#create-folder,#move-files{width:15px;height:15px;margin:0;accent-color:var(--accent);cursor:pointer}
+#folder-option label:has(:disabled),#folder-option input:disabled{cursor:default;color:#53617a}
+#folder-hint,#move-hint{margin:4px 0 0 23px;font-size:12px;line-height:1.55;color:#526278}
+#move-option{border-top:1px solid var(--line);margin-top:9px;padding-top:10px}
+#move-option:has(:checked) #move-hint{color:#8a4912}
+#batch-dialog:has(#move-files:checked) #folder-path{max-height:62px}
+#batch-dialog:has(#move-files:checked) .dialog-actions{margin-top:14px}
 #folder-preview{display:flex;align-items:flex-start;gap:7px;padding-top:9px;margin-top:9px;border-top:1px solid #d5def3;color:#264fa3}
 #folder-preview svg{flex-shrink:0;margin-top:1px}
 #folder-path{font-size:12px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap;user-select:text;max-height:112px;overflow:auto}

@@ -1,0 +1,32 @@
+#plugin-editor{width:806px;max-width:94vw;padding:0;max-height:92vh}
+#plugin-form{display:flex;flex-direction:column;max-height:calc(92vh - 2px)}
+#plugin-editor header,#plugin-editor footer,#plugin-editor .plugin-heading{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#plugin-editor header{padding:16px 22px;border-bottom:1px solid var(--line)}
+#plugin-editor header h2{margin:0}
+#plugin-source{width:280px}
+#plugin-editor .plugin-body{overflow-y:auto;padding:17px 22px 18px;min-height:0}
+#plugin-editor .plugin-meta{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+#plugin-editor label{min-width:0;font-size:12px;font-weight:600;line-height:1.55;margin:0;color:#43536a}
+#plugin-editor label .input{margin-top:5px;font-weight:400;font-size:13px;height:33px;padding:4px 8px;display:block}
+#plugin-id:read-only{background:var(--page);color:var(--muted)}
+#plugin-editor section{margin-top:19px;border-top:1px solid var(--line);padding-top:13px}
+#plugin-editor h3{margin:0;font-size:15px}
+#plugin-editor p,#plugin-editor details,#plugin-editor footer span{font-size:12px;line-height:1.6;color:var(--muted)}
+#plugin-editor p{margin:2px 0 0}
+#plugin-editor details{margin-top:9px}
+#plugin-editor summary{cursor:pointer;color:var(--accent);width:fit-content}
+#plugin-field-list{margin-top:5px;user-select:text;overflow-wrap:anywhere;max-height:94px;overflow:auto}
+.plugin-row{display:grid;grid-template-columns:1.35fr 1fr .85fr 1.15fr 40px;gap:7px 10px;align-items:end;border:1px solid var(--line);background:var(--page);padding:11px 12px;border-radius:7px;margin-top:10px}
+#plugin-groups .plugin-row{grid-template-columns:1fr 2.4fr 40px}
+.plugin-row .plugin-remove{grid-column:-2;grid-row:1;height:33px;padding:0;color:#8e3d43}
+.plugin-preview{grid-column:1/-1;color:var(--accent);font-size:12px;line-height:18px}
+#plugin-editor footer{padding:13px 22px;border-top:1px solid var(--line)}
+#plugin-editor footer span{margin-right:auto;overflow-wrap:anywhere}
+#plugin-editor footer span.error{color:#a42935}
+#plugin-editor footer button{flex-shrink:0}
+@media(max-height:700px){
+  #plugin-editor header,#plugin-editor footer{padding:9px 18px}
+  #plugin-editor .plugin-body{padding:10px 18px}
+  #plugin-editor section{margin-top:11px;padding-top:8px}
+  #plugin-editor .plugin-row{margin-top:6px;padding:8px 10px;row-gap:4px}
+}

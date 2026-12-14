@@ -1,0 +1,12 @@
+{
+  "apiVersion": 1,
+  "id": "review",
+  "name": "综述整理",
+  "filters": [
+    { "id": "review-tag", "label": "含综述标签", "field": "tags", "op": "contains", "value": "综述" },
+    { "id": "needs-method", "label": "研究方法待补", "field": "fields.研究方法", "op": "missing" }
+  ],
+  "comparisons": [
+    { "label": "方法比较", "fields": ["研究方法", "样本量", "数据来源"] }
+  ]
+}

@@ -5,9 +5,57 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { loadPlugins, matchesFilter } = require('../lib/plugins.cjs');
+const { loadPlugins, savePlugin, matchesFilter } = require('../lib/plugins.cjs');
 const example = require('../examples/quality.json');
 const { apiVersion, ...loaded } = example;
+const review = require('../examples/review.json');
+
+test('表单可安全新增及原位更新，更新保留原始文件名并防止外部修改被覆盖', async t => {
+  const { directory, write } = await fixture(t);
+  await write('my-name.json', example);
+  const first = await loadPlugins(directory);
+  assert.equal(Object.keys(first).includes('sources'), false);
+  const created = await savePlugin(directory, first, { originalId: null, plugin: review });
+  assert.equal(created.plugins.length, 2);
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(directory, 'review.json'), 'utf8')), review);
+  const next = { ...example, name: '修改后' };
+  const updated = await savePlugin(directory, created, { originalId: 'quality', plugin: next });
+  assert.deepEqual((await fs.readdir(directory)).sort(), ['my-name.json', 'review.json']);
+  const external = { ...next, name: '其他程序刚保存' };
+  await write('my-name.json', external);
+  await assert.rejects(savePlugin(directory, updated, { originalId: 'quality', plugin: example }), /外部变更/);
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(directory, 'my-name.json'), 'utf8')), external);
+});
+
+test('不允许指定文件路径、覆写已有插件、改 ID、插入脚本或编辑未加载的文件', async t => {
+  const { directory, write } = await fixture(t);
+  await write('keep.json', example);
+  await write('other.json', '{');
+  const old = await loadPlugins(directory);
+  const invalid = [
+    { originalId: null, plugin: example },
+    { originalId: null, plugin: { ...review, id: 'other' } },
+    { originalId: null, plugin: { ...review, id: '../bad' } },
+    { originalId: null, plugin: { ...review, id: 'con' } },
+    { originalId: null, plugin: { ...review, script: 'ignored' } },
+    { originalId: null, plugin: review, file: 'another.json' },
+    { originalId: 'quality', plugin: review }, { originalId: 'review', plugin: review },
+  ];
+  for (const request of invalid) await assert.rejects(savePlugin(directory, old, request));
+  assert.deepEqual((await fs.readdir(directory)).sort(), ['keep.json', 'other.json']);
+  assert.equal(await fs.readFile(path.join(directory, 'other.json'), 'utf8'), '{');
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(directory, 'keep.json'), 'utf8')), example);
+});
+
+test('原子替换失败后保留已有插件并清理临时文件', async t => {
+  const { directory, write } = await fixture(t);
+  await write('test.json', review);
+  const old = await loadPlugins(directory);
+  t.mock.method(fs, 'rename', async () => { throw new Error('test failure'); });
+  await assert.rejects(savePlugin(directory, old, { originalId: review.id, plugin: { ...review, name: '新名称' } }), /test failure/);
+  assert.deepEqual(await fs.readdir(directory), ['test.json']);
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(directory, 'test.json'), 'utf8')), review);
+});
 
 async function fixture(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'literature-desk-plugin-'));

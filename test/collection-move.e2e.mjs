@@ -1,0 +1,185 @@
+import { _electron as electron } from 'playwright-core';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const cache = path.join(root, '.cache');
+await fs.mkdir(cache, { recursive: true });
+const work = await fs.mkdtemp(path.join(cache, 'move-ui-'));
+const profile = path.join(work, 'profile');
+const library = path.join(work, '示例文献库');
+const file = name => path.join(library, name);
+const settings = path.join(profile, 'library-tags.json');
+const readState = async () => JSON.parse(await fs.readFile(settings, 'utf8'));
+const env = { ...process.env, LITERATURE_DESK_PROFILE: profile, LITERATURE_DESK_TEST: '1', TEMP: work, TMP: work };
+delete env.ELECTRON_RUN_AS_NODE;
+const packaged = process.env.LITERATURE_DESK_EXE;
+const executablePath = packaged || createRequire(import.meta.url)('electron');
+const errors = [];
+let app, page;
+
+async function launch() {
+  app = await electron.launch({ executablePath, args: packaged ? [] : [root], env, timeout: 30000 });
+  page = await app.firstWindow();
+  page.setDefaultTimeout(15000);
+  page.on('pageerror', error => errors.push(error.message));
+  await app.evaluate(({ BrowserWindow, dialog }, dir) => {
+    const browser = BrowserWindow.getAllWindows()[0];
+    browser.webContents.setBackgroundThrottling(false);
+    browser.setContentSize(1000, 620);
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] });
+    globalThis.moveAnswers = [];
+    globalThis.movePrompts = [];
+    dialog.showMessageBox = async (_window, options) => {
+      globalThis.movePrompts.push(options);
+      return { response: globalThis.moveAnswers.shift() ?? 1 };
+    };
+  }, library);
+  await page.waitForFunction(() => window.libraryDesk && document.querySelector('.knowledge-dialog'));
+  assert.equal((await page.evaluate(() => window.libraryDesk.getState())).dataDirectory, profile);
+}
+const allowMove = () => app.evaluate(() => { globalThis.moveAnswers.push(0); });
+const prompts = () => app.evaluate(() => globalThis.movePrompts);
+const submit = async () => {
+  await page.click('#save-batch');
+  await page.locator('#batch-dialog').waitFor({ state: 'hidden' });
+};
+const waitReady = async () => page.waitForFunction(() => !document.getElementById('batch-form').inert);
+const absent = async name => assert.rejects(fs.lstat(file(name)), { code: 'ENOENT' });
+const card = '---\ntitle: 示例一\npdf: article.pdf\ncollections: [原文归属]\n---\n# 原始卡片\n';
+
+try {
+  await fs.mkdir(file('收件箱'), { recursive: true });
+  await fs.mkdir(file('占用'));
+  await fs.writeFile(file('收件箱/card.md'), card);
+  await fs.writeFile(file('收件箱/article.pdf'), 'PDF-1');
+  await fs.writeFile(file('收件箱/second.pdf'), 'PDF-2');
+  await fs.writeFile(file('占用/second.pdf'), 'Other file');
+  await launch();
+  await page.click('#open-library');
+  const first = 'tr[data-paper-id="收件箱/card.md"]';
+  await page.locator(first).waitFor();
+  const id = Object.keys((await readState()).libraries)[0];
+  await page.evaluate(async libraryId => {
+    const data = { libraryId, id: '收件箱/card.md' };
+    await window.libraryDesk.updatePaper({ ...data, tags: ['阅读/精读'], groupTag: '阅读/精读' });
+    await window.libraryDesk.setReadingPriority({ ...data, readingPriority: 4 });
+  }, id);
+  await page.click('#refresh');
+  await page.waitForFunction(() => document.getElementById('toast').textContent === '文献库已刷新');
+  await page.click('#new-collection');
+  assert.equal(await page.isVisible('#move-option'), false);
+  await page.fill('#batch-value', '专题/综述');
+  await submit();
+  await page.click(first);
+  await page.click('.detail-collection-heading button');
+  const move = page.getByRole('checkbox', { name: '移动文献到该分类的实体文件夹' });
+  assert.equal(await move.isChecked(), false);
+  await page.fill('#batch-value', '专题/综述');
+  await move.check();
+  assert.equal(await page.isChecked('#create-folder'), true);
+  assert.equal(await page.isDisabled('#create-folder'), true);
+  assert.equal(await page.textContent('#folder-path'), file('专题/综述'));
+  assert.equal(await page.textContent('#save-batch'), '加入并移动');
+  const layout = await page.locator('#batch-dialog').evaluate(dialog => {
+    const submit = document.getElementById('save-batch').getBoundingClientRect();
+    return { buttonVisible: submit.bottom <= innerHeight && submit.top > 0, fitsWidth: dialog.scrollWidth === dialog.clientWidth };
+  });
+  assert.deepEqual(layout, { buttonVisible: true, fitsWidth: true });
+  await move.uncheck();
+  assert.equal(await page.isChecked('#create-folder'), false);
+  await page.check('#create-folder');
+  await move.check();
+  await move.uncheck();
+  assert.equal(await page.isChecked('#create-folder'), true);
+  await move.check();
+  const before = await fs.readFile(settings);
+  await page.click('#save-batch');
+  await waitReady();
+  const [dialog] = await prompts();
+  assert.equal(dialog.defaultId, 1);
+  assert.equal(dialog.cancelId, 1);
+  assert.ok(dialog.detail.includes(file('专题/综述')));
+  assert.match(dialog.detail, /1 份 PDF 和 1 张阅读卡/);
+  assert.ok(dialog.detail.includes('收件箱/card.md') && dialog.detail.includes('收件箱/article.pdf'));
+  assert.equal(await page.isVisible('#batch-dialog'), true);
+  assert.equal(await page.inputValue('#batch-value'), '专题/综述');
+  await absent('专题');
+  assert.deepEqual(await fs.readFile(settings), before);
+  await allowMove();
+  await submit();
+  assert.match(await page.textContent('#toast'), /已移动 1 篇（2 个文件）/);
+  const next = '专题/综述/card.md';
+  assert.equal(await page.locator('tr.is-selected').getAttribute('data-paper-id'), next);
+  assert.equal(await fs.readFile(file(next), 'utf8'), card);
+  assert.equal(await fs.readFile(file('专题/综述/article.pdf'), 'utf8'), 'PDF-1');
+  await absent('收件箱/article.pdf');
+  await absent('收件箱/card.md');
+  let saved = (await readState()).libraries[id];
+  assert.equal(saved.overrides['收件箱/card.md'], undefined);
+  assert.deepEqual(saved.overrides[next], { tags: ['阅读/精读'], groupTag: '阅读/精读', readingPriority: 4, collections: ['专题/综述'] });
+  assert.equal(await page.evaluate(data => window.libraryDesk.getNote(data), { libraryId: id, id: next }), card);
+  assert.equal(await page.locator('[data-folder="专题/综述"] .folder-count').textContent(), '1');
+
+  await page.check('.paper-select[data-select-id="专题/综述/card.md"]');
+  await page.check('.paper-select[data-select-id="收件箱/second.pdf"]');
+  await page.click('#batch-tag');
+  assert.equal(await page.isVisible('#move-files'), false);
+  await page.click('#cancel-batch');
+  await page.click('#batch-collection');
+  assert.equal(await move.isChecked(), false);
+  assert.equal(await page.isChecked('#create-folder'), false);
+  await move.check();
+  await page.fill('#batch-value', '../bad');
+  assert.equal(await page.isDisabled('#save-batch'), true);
+  await page.fill('#batch-value', '占用');
+  await page.click('#save-batch');
+  await page.locator('#batch-error').waitFor();
+  assert.match(await page.textContent('#batch-error'), /同名/);
+  assert.equal((await prompts()).length, 2);
+  assert.equal(await fs.readFile(file('占用/second.pdf'), 'utf8'), 'Other file');
+  await absent('占用/card.md');
+  await page.fill('#batch-value', '归档/文献');
+  await allowMove();
+  await submit();
+  assert.match(await page.textContent('#toast'), /已移动 2 篇（3 个文件）/);
+  assert.equal(await page.locator('.paper-select:checked').count(), 2);
+  assert.equal(await page.locator('tr.is-selected').getAttribute('data-paper-id'), '归档/文献/card.md');
+  assert.deepEqual((await fs.readdir(file('归档/文献'))).sort(), ['article.pdf', 'card.md', 'second.pdf']);
+  assert.deepEqual(await fs.readdir(file('专题/综述')), []);
+  await page.click('#folders-mode');
+  assert.equal(await page.textContent('[data-folder="归档/文献"] .folder-count'), '2');
+  assert.equal(await page.textContent('[data-folder="专题/综述"] .folder-count'), '0');
+  await page.click('#collections-mode');
+  assert.equal(await page.textContent('[data-folder="专题/综述"] .folder-count'), '1');
+  await page.click('#refresh');
+  await page.waitForFunction(() => document.getElementById('toast').textContent === '文献库已刷新');
+  await app.close();
+  app = null;
+  await launch();
+  await page.locator('tr[data-paper-id="归档/文献/card.md"]').waitFor();
+  saved = (await readState()).libraries[id];
+  assert.equal(saved.pendingCollectionMove, undefined);
+  assert.deepEqual(saved.overrides['归档/文献/card.md'].collections, ['专题/综述', '归档/文献']);
+  assert.equal(saved.overrides['归档/文献/card.md'].readingPriority, 4);
+  assert.equal(await page.textContent('#reading-list-count'), '1');
+  assert.equal(await fs.readFile(file('归档/文献/card.md'), 'utf8'), card);
+  const payload = { libraryId: id, ids: ['归档/文献/card.md'], addCollections: ['不应创建'], moveFiles: true };
+  for (const [changes, error] of [
+    [{ libraryId: 'stale' }, /已切换/], [{ ids: [next] }, /不在当前/],
+    [{ moveFiles: 'yes' }, /移动选项/], [{ addTags: ['x'] }, /目标分类/], [{ addCollections: ['../outside'] }, /层级/],
+  ]) await assert.rejects(page.evaluate(p => window.libraryDesk.bulkUpdatePapers(p), { ...payload, ...changes }), error);
+  assert.equal((await prompts()).length, 0);
+  await absent('不应创建');
+  await absent('../outside');
+  assert.deepEqual(errors, []);
+  console.log('Move UI passed. Single, batch, confirmation, cancel, conflicts, selection, persistence, refresh, scope and stale requests.');
+} finally {
+  if (app) await app.close();
+  assert.equal(path.dirname(await fs.realpath(work)), await fs.realpath(cache));
+  assert.equal((await fs.lstat(work)).isSymbolicLink(), false);
+  await fs.rm(work, { recursive: true, force: true, maxRetries: 3 });
+}

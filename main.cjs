@@ -5,9 +5,10 @@ const path = require('node:path');
 const { scanLibrary, securePath, normalizeTag, applyPaperOverride, libraryIdForRoot } = require('./lib/library.cjs');
 const { LibraryStore } = require('./lib/store.cjs');
 const { saveWithFolder } = require('./lib/collection-folder.cjs');
+const { moveIntoCollection, recoverCollectionMove } = require('./lib/collection-move.cjs');
 const { renderBibtex } = require('./lib/bibtex.cjs');
 const { BOOK_PATH, INDEX_PATH, readKnowledge, readKnowledgeMaterial, resolveKnowledgeSource } = require('./lib/knowledge.cjs');
-const { loadPlugins } = require('./lib/plugins.cjs');
+const { loadPlugins, savePlugin } = require('./lib/plugins.cjs');
 const { isManagedCatalog, writeCatalog } = require('./lib/catalog.cjs');
 const { watchCatalog } = require('./lib/catalog-watch.cjs');
 const absIndex = require('./lib/abs-journals.json');
@@ -152,11 +153,54 @@ function requirePaper(id, libraryId) {
   return { library, paper };
 }
 
+let moving = false;
+let closeAfterMove = false;
+async function duringMove(operation) {
+  moving = true;
+  try { return await operation(); }
+  catch (error) { closeAfterMove = false; throw error; }
+  finally {
+    moving = false;
+    if (closeAfterMove) {
+      closeAfterMove = false;
+      setImmediate(() => window?.close());
+    }
+  }
+}
+
+async function confirmMove({ target, changed, total, pdfs, notes, nested, sources }) {
+  const preview = sources.slice(0, 3).map(name => name.length > 78 ? '…' + name.slice(-77) : name);
+  if (sources.length > preview.length) preview.push('另有 ' + (sources.length - preview.length) + ' 个文件');
+  const details = [
+    '目标文件夹\n' + target,
+    [pdfs && (pdfs + ' 份 PDF'), notes && (notes + ' 张阅读卡')].filter(Boolean).join(' 和 ') + ' 将离开原位置。缺少的文件夹将自动创建。',
+    preview.join('\n'),
+    total > changed && ('另有 ' + (total - changed) + ' 篇已在目标位置，只添加分类。'),
+    nested && '为了保持 PDF 配对，将保留关联文件之间的子目录结构。',
+    '标签、星级和已有分类将保留。其他应用及笔记中的旧路径可能失效。',
+  ];
+  const answer = await dialog.showMessageBox(window, {
+    type: 'question', buttons: ['加入并移动', '取消'], defaultId: 1, cancelId: 1, noLink: true,
+    title: '移动文献', message: '确认移动 ' + changed + ' 篇文献的原文件？', detail: details.filter(Boolean).join('\n\n'),
+  });
+  return answer.response === 0;
+}
+
+async function confirmRecovery({ root, folder, count }) {
+  const answer = await dialog.showMessageBox(window, {
+    type: 'warning', buttons: ['恢复原位置', '取消'], defaultId: 1, cancelId: 1, noLink: true,
+    title: '恢复文献', message: '上次移动意外中断。恢复到移动前的位置？',
+    detail: '文献库\n' + root + '\n\n目标文件夹\n' + folder + '\n\n将核对 ' + count + ' 个文件的身份和路径。恢复时不会覆盖其他文件。',
+  });
+  return answer.response === 0;
+}
+
 async function openLibrary(root) {
   if (typeof root !== 'string' || !path.isAbsolute(root)) throw new Error('请选择有效的绝对文件夹路径。');
   const realRoot = await fsp.realpath(root);
+  await duringMove(() => recoverCollectionMove(realRoot, store, confirmRecovery));
   const saved = store.getLibrary(libraryIdForRoot(realRoot));
-  const library = await scanLibrary(realRoot, saved);
+  const library = await scanLibrary(realRoot, saved, { trackFiles: true });
   await store.registerLibrary(library.libraryId, library.root);
   currentLibrary = library;
   await startCatalogMonitor(library);
@@ -174,6 +218,11 @@ function collectionResponse(library, { customCollections, syncedFolder }) {
 function setupIpc() {
   register('plugins:reload', async () => {
     extensions = await loadPlugins(pluginDirectory);
+    setupMenu();
+    return extensions;
+  });
+  register('plugins:save', async request => {
+    extensions = await savePlugin(pluginDirectory, extensions, request);
     setupMenu();
     return extensions;
   });
@@ -245,7 +294,8 @@ function setupIpc() {
   });
   register('library:refresh', async (libraryId) => {
     const library = requireLibrary(libraryId);
-    const refreshed = await scanLibrary(library.root, store.getLibrary(library.libraryId));
+    await duringMove(() => recoverCollectionMove(library.root, store, confirmRecovery));
+    const refreshed = await scanLibrary(library.root, store.getLibrary(library.libraryId), { trackFiles: true });
     currentLibrary = refreshed;
     await startCatalogMonitor(refreshed);
     return refreshed;
@@ -290,9 +340,17 @@ function setupIpc() {
   });
   register('library:bulk-update-papers', async (payload) => {
     const library = requireLibrary(payload?.libraryId);
+    if (payload.moveFiles !== undefined && typeof payload.moveFiles !== 'boolean') throw new Error('移动选项无效。');
     if (!Array.isArray(payload.ids) || payload.ids.length < 1 || payload.ids.length > library.papers.length || payload.ids.some((id) => typeof id !== 'string')) throw new Error('请选择要批量修改的文献。');
     // Resolve every ID before the single commit so stale selections cannot partially write.
     const papers = [...new Set(payload.ids)].map((id) => requirePaper(id, library.libraryId).paper);
+    if (payload.moveFiles === true) {
+      const result = await duringMove(() => moveIntoCollection({ library, papers, changes: payload, store, confirm: confirmMove }));
+      if (!result) return null;
+      currentLibrary = result.refreshed;
+      catalogMonitor?.watch?.schedule();
+      return { ...currentLibrary, syncedFolder: result.syncedFolder, movement: result.movement };
+    }
     const result = await saveWithFolder(library.root, payload.createFolder, payload.addCollections,
       () => store.bulkUpdatePapers(library.libraryId, papers, payload));
     const overrides = new Map(result.updates.map(({ id, override }) => [id, override]));
@@ -375,6 +433,7 @@ function setupMenu() {
       ...filters,
       item('clear-plugin', '清除插件筛选'),
       { type: 'separator' },
+      item('edit-plugins', '新建或编辑插件…'),
       { label: '打开插件目录', click: reveal(pluginDirectory) },
       item('reload-plugins', '重新加载插件'),
       item('plugin-info', '已加载的插件与提示'),
@@ -404,6 +463,7 @@ app.whenReady().then(async () => {
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.webContents.on('will-attach-webview', (event) => event.preventDefault());
+  window.on('close', event => { if (moving) { event.preventDefault(); closeAfterMove = true; } });
   window.on('closed', () => { shuttingDown = true; stopCatalogMonitor(); window = null; });
   setupIpc();
   setupMenu();

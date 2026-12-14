@@ -8,6 +8,7 @@ import { ComparisonView } from './comparison.js';
 import { KnowledgeView } from './knowledge.js';
 import { folderForCollection, normalizeCollection } from '../lib/collection-name.js';
 import { matchesFilter } from './plugin-rules.js';
+import { openPluginEditor } from './plugin-editor.js';
 
 const $ = id => document.getElementById(id);
 const api = window.libraryDesk;
@@ -41,7 +42,7 @@ function pluginInfo() {
   const lines = extensions.plugins.map(p => p.name + ' (' + p.id + ')  ·  ' + p.filters.length + ' 项筛选，' + p.comparisons.length + ' 组对比列');
   if (!lines.length) lines.push('尚未加载插件。');
   if (extensions.warnings.length) lines.push('', '未加载的项目', ...extensions.warnings);
-  lines.push('', '在「插件 → 打开插件目录」中添加或编辑 JSON 文件，保存后选择「重新加载插件」。');
+  lines.push('', '在「插件 → 新建或编辑插件」中修改筛选和对比列。也可在插件目录内修改 JSON 文件，再选择「重新加载插件」。');
   showInfo('本地插件 · 接口 v1', lines.join('\n'));
 }
 const layout = new PanelLayout({ save: value => api.saveLayout(value), onError: error => toast(`面板大小未能保存：${errorMessage(error)}`, true) });
@@ -677,10 +678,15 @@ function batchError(message = '') {
 
 function updateBatchOptions() {
   const value = $('batch-value').value.trim();
+  const move = batchAction.kind === 'collection' && $('move-files').checked;
   const sync = !$('folder-option').hidden && $('create-folder').checked;
-  $('folder-hint').textContent = sync
-    ? '在当前文献库下按层级创建，已有文件夹会直接使用。'
+  $('folder-hint').textContent = move ? '移动时自动补建缺少的目录，已有文件夹会直接使用。' : sync
+    ? '在当前文献库下建目录，原文件留在原处。'
     : '默认只保存分类，不在磁盘上创建文件夹。';
+  $('move-hint').textContent = move
+    ? '确认后，所选文献的 PDF 和阅读卡将离开原位置。标签、星级和已有分类保留。'
+    : '同时移动对应的 PDF 和阅读卡，提交前会再请你确认。';
+  $('save-batch').textContent = move ? '加入并移动' : batchAction.kind === 'tag' ? '添加标签' : batchAction.kind === 'create' ? '创建分类' : '加入分类';
   $('folder-preview').hidden = true;
   $('folder-path').textContent = '';
   $('save-batch').disabled = !value;
@@ -699,6 +705,14 @@ function updateBatchOptions() {
 }
 $('batch-value').addEventListener('input', updateBatchOptions);
 $('create-folder').addEventListener('change', updateBatchOptions);
+$('move-files').addEventListener('change', () => {
+  if (batchAction?.kind !== 'collection') return;
+  const move = $('move-files').checked;
+  if (move) batchAction.createBeforeMove = $('create-folder').checked;
+  $('create-folder').checked = move || !!batchAction.createBeforeMove;
+  $('create-folder').disabled = move;
+  updateBatchOptions();
+});
 
 function openBatch(kind, selectedIds = table.getCheckedIds()) {
   if (!state.library || state.busy || state.saving) return;
@@ -707,7 +721,7 @@ function openBatch(kind, selectedIds = table.getCheckedIds()) {
   batchAction = { kind, libraryId: state.library.libraryId, ids };
   const isTag = kind === 'tag';
   $('batch-title').textContent = isTag ? '批量添加标签' : kind === 'create' ? '新建分类' : '加入分类';
-  $('batch-description').textContent = kind === 'create' ? '一篇文献可加入多个分类，原文件不会移动或复制。' : '将对 ' + ids.length + ' 篇文献添加同一' + (isTag ? '标签。' : '分类，原文件不会移动或复制。');
+  $('batch-description').textContent = kind === 'create' ? '一篇文献可加入多个分类，原文件不会移动或复制。' : '将为 ' + ids.length + ' 篇文献添加同一' + (isTag ? '标签。' : '分类，保留已有分类。');
   $('batch-label').textContent = isTag ? '标签名称' : '分类名称';
   $('batch-value').value = '';
   $('batch-value').maxLength = isTag ? 120 : 240;
@@ -716,8 +730,10 @@ function openBatch(kind, selectedIds = table.getCheckedIds()) {
   $('folder-option').hidden = isTag;
   $('create-folder').checked = false;
   $('create-folder').disabled = isTag;
+  $('move-option').hidden = kind !== 'collection';
+  $('move-files').disabled = kind !== 'collection';
+  $('move-files').checked = false;
   updateBatchOptions();
-  $('save-batch').textContent = isTag ? '添加标签' : kind === 'create' ? '创建分类' : '加入分类';
   const known = isTag
     ? [...(state.library.customTags || []), ...state.library.papers.flatMap(paper => paper.tags)]
     : [...(state.library.customCollections || []), ...state.library.papers.flatMap(paper => paper.collections || [])];
@@ -739,10 +755,13 @@ $('batch-form').addEventListener('submit', async event => {
   if (!value || $('save-batch').disabled) return;
   if (action.libraryId !== state.library?.libraryId) { $('batch-dialog').close(); toast('文献库已切换，请重新选择'); return; }
   const createFolder = action.kind !== 'tag' && $('create-folder').checked;
+  const moveFiles = action.kind === 'collection' && $('move-files').checked;
   state.saving = true;
   $('batch-form').inert = true;
-  setBusy(true, '正在保存…');
-  const payload = { libraryId: action.libraryId, createFolder };
+  batchError();
+  if (moveFiles) $('save-batch').textContent = '正在处理…';
+  setBusy(true, moveFiles ? '正在核对文献与目标路径…' : '正在保存…');
+  const payload = { libraryId: action.libraryId, createFolder, moveFiles };
   let result;
   try {
     result = action.kind === 'create'
@@ -753,11 +772,17 @@ $('batch-form').addEventListener('submit', async event => {
   } finally {
     state.saving = false;
     $('batch-form').inert = false;
+    if (moveFiles) $('save-batch').textContent = '加入并移动';
     setBusy(false);
   }
   if (result && state.library?.libraryId === action.libraryId) {
-    const { syncedFolder, ...library } = result;
+    const { syncedFolder, movement, ...library } = result;
     state.library = library;
+    if (movement) {
+      const ids = new Map(movement.ids);
+      state.selected = ids.get(state.selected) ?? state.selected;
+      table.setChecked(table.getCheckedIds().map(id => ids.get(id) ?? id));
+    }
     if (syncedFolder) {
       for (const [mode, relative] of [['collection', normalizeCollection(value)], ['folder', syncedFolder.path]]) {
         const collapsed = collapsedFolders.get(library.libraryId + ':' + mode);
@@ -771,7 +796,8 @@ $('batch-form').addEventListener('submit', async event => {
     $('batch-dialog').close();
     render();
     const message = action.kind === 'create' ? '分类已保存' : '已为 ' + action.ids.length + ' 篇文献' + (action.kind === 'tag' ? '添加标签' : '添加分类');
-    toast(message + (syncedFolder ? (syncedFolder.created ? '，已创建实体文件夹' : '，已使用已有文件夹') : ''));
+    if (movement) toast(message + (movement.count ? '，已移动 ' + movement.count + ' 篇（' + movement.files + ' 个文件）' : '，文件已在目标位置'));
+    else toast(message + (syncedFolder ? (syncedFolder.created ? '，已创建实体文件夹' : '，已使用已有文件夹') : ''));
   } else $('batch-value').focus();
   updateStatus();
 });
@@ -784,7 +810,7 @@ async function exportBibtex() {
   if (result) toast('已导出 ' + result.count + ' 篇文献的 BibTeX');
 }
 $('export-bib').addEventListener('click', exportBibtex);
-$('storage-info').addEventListener('click', () => showInfo('数据保存在本机', `标签、待读星级、分类归属、列宽、颜色与面板大小保存在：\n${state.dataDirectory}\n\n备份此目录中的 library-tags.json，即可保留你的标签、待读列表、应用分类、文献表和面板设置。原文献库中的 PDF、Markdown 和 Obsidian 配置不会被修改。\n\n每个文献库分别保存设置。移动文献库或重命名文件前，请保留原路径记录；当前版本不会自动迁移对应标记。`));
+$('storage-info').addEventListener('click', () => showInfo('数据保存在本机', `标签、待读星级、分类归属、列宽、颜色与面板大小保存在：\n${state.dataDirectory}\n\n备份此目录中的 library-tags.json，即可保留你的标签、待读列表、应用分类、文献表和面板设置。只有在“加入分类”中选择移动并确认后，文献才会改变位置。程序不改写 PDF、阅读卡内容或 Obsidian 配置。\n\n每个文献库分别保存设置。在应用内移动会保留标签、星级和分类。在应用外改名或移动文件，标记可能无法自动对应。`));
 $('warnings-button').addEventListener('click', () => showInfo('读取提示', libraryWarnings().map(w => typeof w === 'string' ? w : JSON.stringify(w)).join('\n\n')));
 $('close-info').addEventListener('click', () => $('info-dialog').close());
 document.addEventListener('keydown', event => {
@@ -804,6 +830,17 @@ const removeMenuListener = api.onMenuCommand(async command => {
   }
   switch (command) {
     case 'clear-plugin': state.plugin = null; render(); break;
+    case 'edit-plugins':
+      openPluginEditor({
+        plugins: extensions.plugins, library: state.library,
+        save: async request => {
+          const result = await api.savePlugin(request);
+          applyPlugins(result);
+          render();
+          toast('已启用「' + request.plugin.name + '」' + (result.warnings.length ? '，其他插件的提示可在插件菜单查看' : ''));
+        },
+      });
+      break;
     case 'plugin-info': pluginInfo(); break;
     case 'reload-plugins': {
       const result = await perform(() => api.reloadPlugins());

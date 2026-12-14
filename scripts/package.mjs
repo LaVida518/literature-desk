@@ -98,11 +98,13 @@ const words = text => text.trim().split(/\s+/);
 for (const file of words(`
   main.cjs preload.cjs
   lib/abs-journals.json lib/bibtex.cjs lib/catalog-watch.cjs lib/catalog.cjs
-  lib/collection-name.js lib/collection-folder.cjs lib/knowledge.cjs lib/library.cjs lib/plugins.cjs lib/store.cjs
+  lib/collection-name.js lib/collection-folder.cjs lib/collection-move.cjs
+  lib/knowledge.cjs lib/library.cjs lib/plugins.cjs lib/store.cjs
   renderer/abs-search.css renderer/abs-search.js renderer/abs-source.js
   renderer/app-icon.svg renderer/app.ico renderer/app.js renderer/bootstrap.js
   renderer/comparison.js renderer/graph.js renderer/index.html renderer/knowledge-model.js
-  renderer/knowledge.css renderer/knowledge.js renderer/layout.js renderer/plugin-rules.js renderer/reading.css
+  renderer/knowledge.css renderer/knowledge.js renderer/layout.js renderer/plugin-rules.js
+  renderer/plugin-editor.js renderer/plugin-editor.css renderer/reading.css
   renderer/reading.js renderer/style.css renderer/table.js renderer/tag-tree.js
   renderer/tutorial.css renderer/tutorial.js
 `)) copy(root, file, app + file);
@@ -110,7 +112,9 @@ jsonFile(app + 'package.json', {
   name: 'literature-desk', productName: product, version, type: 'module', main: 'main.cjs',
 });
 copy(root, 'README.md', '使用说明.md');
+copy(root, 'CHANGELOG.md');
 copy(root, 'docs/plugins.md');
+copy(root, 'examples/review.json');
 for (const file of ['examples/quality.json', 'examples/knowledge.md']) {
   copy(root, file);
   copy(root, file, app + file);

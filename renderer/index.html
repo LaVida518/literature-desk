@@ -6,6 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>文献台</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="plugin-editor.css">
   <link rel="stylesheet" href="abs-search.css">
   <link rel="stylesheet" href="tutorial.css">
   <link rel="stylesheet" href="../node_modules/katex/dist/katex.min.css">
@@ -61,13 +62,48 @@
       <div id="folder-option" hidden>
         <label><input type="checkbox" id="create-folder" aria-describedby="folder-hint">同步创建实体文件夹</label>
         <p id="folder-hint"></p>
+        <div id="move-option" hidden>
+          <label><input type="checkbox" id="move-files" aria-describedby="move-hint">移动文献到该分类的实体文件夹</label>
+          <p id="move-hint"></p>
+        </div>
         <div id="folder-preview" hidden>
           <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1zM2 8h16"/></svg>
-          <output id="folder-path" for="batch-value create-folder" aria-label="目标文件夹"></output>
+          <output id="folder-path" for="batch-value create-folder move-files" aria-label="目标文件夹"></output>
         </div>
       </div>
       <p id="batch-error" role="alert" hidden></p>
       <div class="dialog-actions"><button id="cancel-batch" class="button" type="button">取消</button><button id="save-batch" class="button primary" type="submit"></button></div>
+    </form>
+  </dialog>
+  <dialog id="plugin-editor" aria-labelledby="plugin-heading">
+    <form id="plugin-form">
+      <header>
+        <h2 id="plugin-heading">新建或编辑插件</h2>
+        <select id="plugin-source" class="input" aria-label="新建或选择已有插件"></select>
+      </header>
+      <div class="plugin-body">
+        <div class="plugin-meta">
+          <label>插件名称<input id="plugin-name" class="input" maxlength="48" placeholder="例如：我的阅读清单" required></label>
+          <label>插件 ID<input id="plugin-id" class="input" maxlength="48" required title="新建时自动填写。可使用小写字母、数字和短横线，以字母开头。"></label>
+        </div>
+        <section>
+          <div class="plugin-heading"><h3>筛选菜单</h3><button type="button" class="button" id="add-plugin-filter">＋ 添加筛选</button></div>
+          <p>每条规则单独出现在「插件」菜单。匹配数量按当前全库计算。</p>
+          <div id="plugin-filters"></div>
+        </section>
+        <section>
+          <div class="plugin-heading"><h3>对比列组</h3><button type="button" class="button" id="add-plugin-group">＋ 添加列组</button></div>
+          <p>在对比视图的「比较维度」中使用。按需要的列顺序输入阅读卡属性名，用逗号分隔。</p>
+          <div id="plugin-groups"></div>
+          <details id="plugin-field-guide"><summary>查看当前库可用的阅读卡属性</summary><div id="plugin-field-list"></div></details>
+          <datalist id="plugin-fields"></datalist>
+        </section>
+      </div>
+      <footer>
+        <span id="plugin-message" role="status">保存在本机，保存后立即生效。</span>
+        <button type="button" class="button" id="cancel-plugin">取消</button>
+        <button type="submit" class="button primary" id="save-plugin">保存并启用</button>
+      </footer>
     </form>
   </dialog>
   <dialog id="info-dialog"><h2 id="info-title"></h2><pre id="info-body"></pre><div class="dialog-actions"><button id="close-info" class="button primary">知道了</button></div></dialog>

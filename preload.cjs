@@ -1,10 +1,11 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-const MENU_COMMANDS = new Set(['create-catalog', 'open-library', 'refresh-library', 'export-bibtex', 'show-list', 'show-graph', 'reset-layout', 'show-help', 'new-paper-tutorial', 'show-data', 'show-about', 'clear-plugin', 'reload-plugins', 'plugin-info']);
+const MENU_COMMANDS = new Set(['create-catalog', 'open-library', 'refresh-library', 'export-bibtex', 'show-list', 'show-graph', 'reset-layout', 'show-help', 'new-paper-tutorial', 'show-data', 'show-about', 'clear-plugin', 'reload-plugins', 'plugin-info', 'edit-plugins']);
 
 contextBridge.exposeInMainWorld('libraryDesk', Object.freeze({
   createCatalog: libraryId => ipcRenderer.invoke('library:create-catalog', libraryId),
   reloadPlugins: () => ipcRenderer.invoke('plugins:reload'),
+  savePlugin: payload => ipcRenderer.invoke('plugins:save', payload),
   absJournalIndex: () => ipcRenderer.invoke('abs:index'),
   absArticleCsv: folder => ipcRenderer.invoke('abs:journal', folder),
   absOpenDoi: doi => ipcRenderer.invoke('abs:doi', doi),

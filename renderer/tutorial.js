@@ -53,7 +53,7 @@ export const TUTORIAL_COURSES = [
     ], showChecked: true },
     { title: '新建分类，一篇可以加入多个', targets: ['#new-collection', '#batch-collection', '#collections-mode'], needsLibrary: true, paragraphs: [
       '在左侧“分类”页点“＋ 分类”新建分类，用 / 创建下级。勾选文献后，点“加入分类”批量添加归属。',
-      '默认只保存分类。勾选“同步创建实体文件夹”可预览路径，并在当前库内按分类层级建目录。已有目录会直接使用，文献不会移动或复制。'
+      '默认只保存分类。勾选“同步创建实体文件夹”可只建目录。若要把 PDF 和阅读卡放进去，在“加入分类”中再选择移动，核对目标后确认。'
     ] },
     { title: '用图谱看标签之间的联系', targets: ['#graph-tab'], needsLibrary: true, paragraphs: [
       '切到“聚类图谱”，每个点是一篇文献。滚轮缩放、拖动画布平移，双击节点打开 PDF。',
@@ -67,7 +67,7 @@ export const TUTORIAL_COURSES = [
   { id: 'new-papers', title: '添加新文献', description: '拿到一篇 PDF 后：放进库、刷新、找到它，再整理和引用。', steps: [
     { title: '拿到新 PDF：先放进当前库', targets: ['#library-name', '#open-library'], paragraphs: [
       '打开下面这个文献库的文件夹，把新 PDF 复制进去，或放入你已有的子文件夹。文件先取好名称、放好位置。',
-      '文献台会读取这里的文件，不会替你复制或移动原文献；不需要新建“未读”或“未标注”标签。'
+      '打开库或刷新只会读取文献。需要整理文件位置时，可在“加入分类”中选择移动。'
     ], showRoot: true, action: { name: 'reveal-library', label: '打开文献库文件夹' } },
     { title: '回到文献台，点一下刷新', targets: ['#refresh'], needsLibrary: true, paragraphs: [
       '放好 PDF 后，回到文献台，点左侧“刷新”（F5）。新文件会进入文献列表。',
@@ -87,7 +87,7 @@ export const TUTORIAL_COURSES = [
     ], showChecked: true },
     { title: '把文献加入正在研究的课题', targets: ['#batch-collection', '#new-collection', '#collections-mode'], needsPapers: true, needsList: true, paragraphs: [
       '勾选文献，点“加入分类”，选择已有课题或直接输入新名称。也可以在左侧“分类”页点“＋ 分类”，用 / 创建下级。',
-      '一篇文献可以同时属于多个课题分类；原文件仍留在原位置，不会复制或移动。分类和磁盘文件夹是两种不同的整理方式。'
+      '一篇文献可属于多个分类。勾选“移动文献到该分类的实体文件夹”并确认后，原文件会移到目标目录，标签、待读星级和旧分类一并保留。'
     ], showChecked: true },
     { title: '需要引用时，导出选中的文献', targets: ['#export-bib'], needsPapers: true, needsList: true, paragraphs: [
       '勾选需要引用的文献，确认上方显示的勾选数量，再点“导出所选”保存 BibTeX。没有勾选时会导出当前筛选结果。',
@@ -291,7 +291,7 @@ export class Tutorial {
       const details = element('details', 'tutorial-template');
       details.append(element('summary', '', '可选：补充题录与 Markdown 阅读笔记'));
       details.append(element('p', '', '用你自己的编辑器创建阅读卡。同目录的“论文.md”和“论文.pdf”会自动合为一条记录。若文件名不同，用 pdf 属性填写从阅读卡所在目录出发的库内相对路径；正文中的 PDF 链接不会建立关联。'));
-      details.append(element('p', 'tutorial-important', '如果需要阅读卡，建议先准备好，再加标签和分类。已标记的独立 PDF 后补关联阅读卡会变成另一条记录，标签和应用分类目前不会自动迁移；移动或改名也不会自动跟随。'));
+      details.append(element('p', 'tutorial-important', '建议先准备阅读卡，再加标签和分类。“加入分类”中的移动会保留标记。给独立 PDF 补配阅读卡或在应用外移动、改名，可能导致原标记无法对应。'));
       details.append(element('p', '', '示例文件名：论文.md。请替换成真实题录；未知字段请删去，不要照抄示例值。保存后回到文献台刷新。'));
       const template = element('pre', '', READING_CARD);
       template.tabIndex = 0; template.setAttribute('aria-label', 'Markdown 阅读卡示例，可选择复制');
