@@ -98,7 +98,7 @@ const words = text => text.trim().split(/\s+/);
 for (const file of words(`
   main.cjs preload.cjs
   lib/abs-journals.json lib/bibtex.cjs lib/catalog-watch.cjs lib/catalog.cjs
-  lib/knowledge.cjs lib/library.cjs lib/plugins.cjs lib/store.cjs
+  lib/collection-name.js lib/collection-folder.cjs lib/knowledge.cjs lib/library.cjs lib/plugins.cjs lib/store.cjs
   renderer/abs-search.css renderer/abs-search.js renderer/abs-source.js
   renderer/app-icon.svg renderer/app.ico renderer/app.js renderer/bootstrap.js
   renderer/comparison.js renderer/graph.js renderer/index.html renderer/knowledge-model.js

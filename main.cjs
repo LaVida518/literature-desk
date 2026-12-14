@@ -4,6 +4,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { scanLibrary, securePath, normalizeTag, applyPaperOverride, libraryIdForRoot } = require('./lib/library.cjs');
 const { LibraryStore } = require('./lib/store.cjs');
+const { saveWithFolder } = require('./lib/collection-folder.cjs');
 const { renderBibtex } = require('./lib/bibtex.cjs');
 const { BOOK_PATH, INDEX_PATH, readKnowledge, readKnowledgeMaterial, resolveKnowledgeSource } = require('./lib/knowledge.cjs');
 const { loadPlugins } = require('./lib/plugins.cjs');
@@ -162,6 +163,14 @@ async function openLibrary(root) {
   return library;
 }
 
+function collectionResponse(library, { customCollections, syncedFolder }) {
+  library.customCollections = customCollections;
+  if (!syncedFolder) return library;
+  // The navigation tree builds ancestor nodes from the relative path.
+  if (!library.folders.includes(syncedFolder.path)) library.folders.push(syncedFolder.path);
+  return { ...library, syncedFolder };
+}
+
 function setupIpc() {
   register('plugins:reload', async () => {
     extensions = await loadPlugins(pluginDirectory);
@@ -275,21 +284,21 @@ function setupIpc() {
   });
   register('library:create-collection', async (payload) => {
     const library = requireLibrary(payload?.libraryId);
-    const result = await store.createCollection(library.libraryId, payload.collection);
-    library.customCollections = result.customCollections;
-    return library;
+    const result = await saveWithFolder(library.root, payload.createFolder, [payload.collection],
+      () => store.createCollection(library.libraryId, payload.collection));
+    return collectionResponse(library, result);
   });
   register('library:bulk-update-papers', async (payload) => {
     const library = requireLibrary(payload?.libraryId);
     if (!Array.isArray(payload.ids) || payload.ids.length < 1 || payload.ids.length > library.papers.length || payload.ids.some((id) => typeof id !== 'string')) throw new Error('请选择要批量修改的文献。');
     // Resolve every ID before the single commit so stale selections cannot partially write.
     const papers = [...new Set(payload.ids)].map((id) => requirePaper(id, library.libraryId).paper);
-    const result = await store.bulkUpdatePapers(library.libraryId, papers, payload);
+    const result = await saveWithFolder(library.root, payload.createFolder, payload.addCollections,
+      () => store.bulkUpdatePapers(library.libraryId, papers, payload));
     const overrides = new Map(result.updates.map(({ id, override }) => [id, override]));
     library.papers = library.papers.map((paper) => overrides.has(paper.id) ? applyPaperOverride(paper, overrides.get(paper.id)) : paper);
-    library.customCollections = result.customCollections;
     catalogMonitor?.watch?.schedule();
-    return library;
+    return collectionResponse(library, result);
   });
   register('library:save-view', async (payload) => {
     const library = requireLibrary(payload?.libraryId);

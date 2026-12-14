@@ -6,6 +6,7 @@ import { buildTagTree, visibleTagRows, matchesTagPath, groupedTags } from './tag
 import { ReadingView } from './reading.js';
 import { ComparisonView } from './comparison.js';
 import { KnowledgeView } from './knowledge.js';
+import { folderForCollection, normalizeCollection } from '../lib/collection-name.js';
 import { matchesFilter } from './plugin-rules.js';
 
 const $ = id => document.getElementById(id);
@@ -160,7 +161,7 @@ function buildFolderTree() {
   const nodes = new Map([['', root]]);
   const assignments = state.mode === 'collection'
     ? [...state.library.papers.flatMap(paper => paper.collections || []), ...(state.library.customCollections || [])]
-    : state.library.papers.map(paper => paper.folder);
+    : state.library.folders;
   for (const assignment of new Set(assignments)) {
     let parent = root;
     for (const name of assignment.split('/').filter(Boolean)) {
@@ -668,6 +669,37 @@ function renderSelection() {
   $('export-bib').textContent = ids.length ? '导出所选' : '导出 BibTeX';
   $('export-bib').title = ids.length ? '仅导出勾选的 ' + ids.length + ' 篇文献' : '导出当前分类和筛选结果';
 }
+function batchError(message = '') {
+  $('batch-error').textContent = message;
+  $('batch-error').hidden = !message;
+  $('batch-value').setAttribute('aria-invalid', String(Boolean(message)));
+}
+
+function updateBatchOptions() {
+  const value = $('batch-value').value.trim();
+  const sync = !$('folder-option').hidden && $('create-folder').checked;
+  $('folder-hint').textContent = sync
+    ? '在当前文献库下按层级创建，已有文件夹会直接使用。'
+    : '默认只保存分类，不在磁盘上创建文件夹。';
+  $('folder-preview').hidden = true;
+  $('folder-path').textContent = '';
+  $('save-batch').disabled = !value;
+  batchError();
+  if (!sync || !value) return;
+  try {
+    const relative = folderForCollection(value);
+    const root = state.library.root;
+    const separator = root.includes('\\') ? '\\' : '/';
+    $('folder-path').textContent = root.replace(/[\\/]$/, '') + separator + relative.split('/').join(separator);
+    $('folder-preview').hidden = false;
+  } catch (error) {
+    batchError(error.message);
+    $('save-batch').disabled = true;
+  }
+}
+$('batch-value').addEventListener('input', updateBatchOptions);
+$('create-folder').addEventListener('change', updateBatchOptions);
+
 function openBatch(kind, selectedIds = table.getCheckedIds()) {
   if (!state.library || state.busy || state.saving) return;
   const ids = kind === 'create' ? [] : [...selectedIds];
@@ -675,12 +707,16 @@ function openBatch(kind, selectedIds = table.getCheckedIds()) {
   batchAction = { kind, libraryId: state.library.libraryId, ids };
   const isTag = kind === 'tag';
   $('batch-title').textContent = isTag ? '批量添加标签' : kind === 'create' ? '新建分类' : '加入分类';
-  $('batch-description').textContent = kind === 'create' ? '分类只保存在文献台内，不会在磁盘上创建文件夹。' : '将对 ' + ids.length + ' 篇文献添加同一' + (isTag ? '标签。' : '分类。');
+  $('batch-description').textContent = kind === 'create' ? '一篇文献可加入多个分类，原文件不会移动或复制。' : '将对 ' + ids.length + ' 篇文献添加同一' + (isTag ? '标签。' : '分类，原文件不会移动或复制。');
   $('batch-label').textContent = isTag ? '标签名称' : '分类名称';
   $('batch-value').value = '';
   $('batch-value').maxLength = isTag ? 120 : 240;
   $('batch-value').placeholder = isTag ? '例如：阅读/进度/精读' : '例如：研究项目/综述';
-  $('batch-help').textContent = isTag ? '保留已有标签。用 / 分隔标签层级，重复标签不会再次添加。' : '可选已有分类，也可输入新分类；用 / 创建下级。同一篇文献可属于多个分类，不会创建文件夹或移动原文件。';
+  $('batch-help').textContent = isTag ? '保留已有标签。用 / 分隔标签层级，重复标签不会再次添加。' : '用 / 创建下级分类，也可以选择已有分类。';
+  $('folder-option').hidden = isTag;
+  $('create-folder').checked = false;
+  $('create-folder').disabled = isTag;
+  updateBatchOptions();
   $('save-batch').textContent = isTag ? '添加标签' : kind === 'create' ? '创建分类' : '加入分类';
   const known = isTag
     ? [...(state.library.customTags || []), ...state.library.papers.flatMap(paper => paper.tags)]
@@ -700,24 +736,43 @@ $('batch-form').addEventListener('submit', async event => {
   if (state.saving || !batchAction) return;
   const action = batchAction;
   const value = $('batch-value').value.trim();
-  if (!value) return;
+  if (!value || $('save-batch').disabled) return;
   if (action.libraryId !== state.library?.libraryId) { $('batch-dialog').close(); toast('文献库已切换，请重新选择'); return; }
+  const createFolder = action.kind !== 'tag' && $('create-folder').checked;
   state.saving = true;
   $('batch-form').inert = true;
   setBusy(true, '正在保存…');
-  const payload = { libraryId: action.libraryId, ids: action.ids };
-  const result = await perform(() => action.kind === 'create'
-    ? api.createCollection({ libraryId: action.libraryId, collection: value })
-    : api.bulkUpdatePapers({ ...payload, ...(action.kind === 'tag' ? { addTags: [value] } : { addCollections: [value] }) }));
-  state.saving = false;
-  $('batch-form').inert = false;
-  setBusy(false);
+  const payload = { libraryId: action.libraryId, createFolder };
+  let result;
+  try {
+    result = action.kind === 'create'
+      ? await api.createCollection({ ...payload, collection: value })
+      : await api.bulkUpdatePapers({ ...payload, ids: action.ids, ...(action.kind === 'tag' ? { addTags: [value] } : { addCollections: [value] }) });
+  } catch (error) {
+    batchError(errorMessage(error));
+  } finally {
+    state.saving = false;
+    $('batch-form').inert = false;
+    setBusy(false);
+  }
   if (result && state.library?.libraryId === action.libraryId) {
-    state.library = result;
+    const { syncedFolder, ...library } = result;
+    state.library = library;
+    if (syncedFolder) {
+      for (const [mode, relative] of [['collection', normalizeCollection(value)], ['folder', syncedFolder.path]]) {
+        const collapsed = collapsedFolders.get(library.libraryId + ':' + mode);
+        const parts = relative.split('/');
+        while (collapsed && parts.length > 1) {
+          parts.pop();
+          collapsed.delete(parts.join('/'));
+        }
+      }
+    }
     $('batch-dialog').close();
     render();
-    toast(action.kind === 'create' ? '分类已创建' : '已为 ' + action.ids.length + ' 篇文献' + (action.kind === 'tag' ? '添加标签' : '添加分类'));
-  }
+    const message = action.kind === 'create' ? '分类已保存' : '已为 ' + action.ids.length + ' 篇文献' + (action.kind === 'tag' ? '添加标签' : '添加分类');
+    toast(message + (syncedFolder ? (syncedFolder.created ? '，已创建实体文件夹' : '，已使用已有文件夹') : ''));
+  } else $('batch-value').focus();
   updateStatus();
 });
 async function exportBibtex() {

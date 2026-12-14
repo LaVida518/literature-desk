@@ -179,7 +179,20 @@ dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:
 .detail-collection-list{display:flex;flex-wrap:wrap;gap:5px}
 .detail-collection{max-width:100%;border:1px solid var(--line);border-radius:4px;background:var(--page);padding:2px 6px;font-size:12px;line-height:18px;text-align:left;color:var(--muted);overflow-wrap:anywhere}
 .detail-collection:hover{color:var(--accent);border-color:#c3d2f3;background:var(--soft)}
-#batch-description,#batch-help{line-height:1.7}
+#batch-dialog{width:440px;max-height:90vh;overflow-y:auto}
+#batch-dialog h2{margin-bottom:6px}
+#batch-description{margin:0 0 17px;line-height:1.65}
+#batch-help{margin:6px 0 0;line-height:1.65}
+#folder-option{margin-top:16px;border:1px solid var(--line);border-radius:7px;background:var(--page);padding:11px 12px}
+#folder-option:has(:checked){background:var(--soft);border-color:#cbd7ef}
+#folder-option label{display:flex;align-items:center;gap:8px;margin:0;font-weight:600;cursor:pointer}
+#create-folder{width:15px;height:15px;margin:0;accent-color:var(--accent);cursor:pointer}
+#folder-hint{margin:4px 0 0 23px;font-size:12px;line-height:1.65;color:#526278}
+#folder-preview{display:flex;align-items:flex-start;gap:7px;padding-top:9px;margin-top:9px;border-top:1px solid #d5def3;color:#264fa3}
+#folder-preview svg{flex-shrink:0;margin-top:1px}
+#folder-path{font-size:12px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap;user-select:text;max-height:112px;overflow:auto}
+#batch-error{margin:10px 0 0;line-height:1.6;font-size:12px;color:#a42935;overflow-wrap:anywhere}
+#batch-value[aria-invalid="true"]{border-color:#bd4552}
 @media(max-width:1100px){.selection-bar{padding-left:12px;padding-right:12px}.selection-hint{display:none}}
 
 .topbar-tools{display:flex;align-items:center;gap:5px;flex-shrink:0}.topbar-tools .button{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.topbar-tools svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.topbar-tools .icon-button{width:28px;height:28px}

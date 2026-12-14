@@ -24,7 +24,7 @@ export const TUTORIAL_COURSES = [
       '教学框不会代你操作。你可以直接点击高亮位置，也可以先用“下一步”完整看一遍。'
     ], action: { name: 'open-library', label: '选择文献库' } },
     { title: '分类与文件夹，分别怎么用', targets: ['#folder-section'], needsLibrary: true, paragraphs: [
-      '新建分类不会创建文件夹。一篇文献可以加入多个分类。“文件夹”显示库内已有文献的实际目录。',
+      '一篇文献可以加入多个分类。“文件夹”显示库内实际目录，包括空文件夹。',
       '点名称查看文献，点左侧箭头展开或收起。“包含下级”决定是否一起显示下级文献。'
     ] },
     { title: '搜索与筛选，快速找到文献', targets: ['#search'], needsLibrary: true, paragraphs: [
@@ -53,7 +53,7 @@ export const TUTORIAL_COURSES = [
     ], showChecked: true },
     { title: '新建分类，一篇可以加入多个', targets: ['#new-collection', '#batch-collection', '#collections-mode'], needsLibrary: true, paragraphs: [
       '在左侧“分类”页点“＋ 分类”新建分类，用 / 创建下级。勾选文献后，点“加入分类”批量添加归属。',
-      '这不会新建磁盘文件夹，也不会复制或移动原文献；同一篇可加入多个分类，全部文献中仍只计一次。当前还不能重命名、删除分类或移除归属。'
+      '默认只保存分类。勾选“同步创建实体文件夹”可预览路径，并在当前库内按分类层级建目录。已有目录会直接使用，文献不会移动或复制。'
     ] },
     { title: '用图谱看标签之间的联系', targets: ['#graph-tab'], needsLibrary: true, paragraphs: [
       '切到“聚类图谱”，每个点是一篇文献。滚轮缩放、拖动画布平移，双击节点打开 PDF。',
